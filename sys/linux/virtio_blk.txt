@@ -1,0 +1,32 @@
+# 包含之前的 fuzz_input 定义
+include <linux/fs.h>
+
+resource fd_virtio_blk[fd]
+
+# 打开虚拟磁盘设备 (通常是 /dev/vda)
+openat$virtio_blk(fd const[AT_FDCWD], file ptr[in, string["/dev/vda"]], flags flags[open_flags], mode const[0]) fd_virtio_blk
+
+# 基础读写操作：触发驱动发起 DMA 请求 (Virtqueue)
+read$virtio_blk(fd fd_virtio_blk, buf ptr[out, array[int8]], count len[buf])
+write$virtio_blk(fd fd_virtio_blk, buf ptr[in, array[int8]], count len[buf])
+lseek$virtio_blk(fd fd_virtio_blk, offset intptr, whence flags[seek_whence])
+
+# BLKGETSIZE
+ioctl$BLKGETSIZE_VIRT(fd fd_virtio_blk, cmd const[0x1260], arg ptr[out, intptr])
+
+# BLKFLUSHBUF
+ioctl$BLKFLUSHBUF_VIRT(fd fd_virtio_blk, cmd const[0x1261], arg const[0])
+
+# BLKROSET
+ioctl$BLKROSET_VIRT(fd fd_virtio_blk, cmd const[0x125d], arg ptr[in, int32])
+
+# BLKDISCARD
+ioctl$BLKDISCARD_VIRT(fd fd_virtio_blk, cmd const[0x1277], arg ptr[in, array[int64, 2]])
+
+# BLKZEROOUT
+ioctl$BLKZEROOUT_VIRT(fd fd_virtio_blk, cmd const[0x127f], arg ptr[in, array[int64, 2]])
+
+# HDIO_GETGEO
+# 注意：最后一个参数直接使用 hd_geometry，不需要再次定义结构体
+# Syzkaller 会自动从 sys/linux/dev_block.txt 中读取 hd_geometry 的定义
+ioctl$HDIO_GETGEO_VIRT(fd fd_virtio_blk, cmd const[0x301], arg ptr[out, hd_geometry])

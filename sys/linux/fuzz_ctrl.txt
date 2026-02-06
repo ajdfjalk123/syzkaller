@@ -1,0 +1,18 @@
+# 数据结构保持不变
+fuzz_input {
+	msr_data	array[int8, 1024]
+	cpuid_data	array[int8, 1024]
+	pio_data	array[int8, 1024]
+	mmio_data	array[int8, 1024]
+	dma_data	array[int8, 65536]
+}
+
+# 定义 syz_fuzz_setup
+# 注意：返回类型设为 fd (通用文件描述符)，这样后续的标准 syscall 也可以使用它
+syz_fuzz_setup(data ptr[in, fuzz_input]) fd
+
+# 定义针对该驱动的 IOCTL
+# 注意：第一个参数是 fd，Syzkaller 会自动推导它来自 syz_fuzz_setup
+ioctl$READ_PORT8(fd fd, cmd const[0x4004f504], arg ptr[in, int32])
+ioctl$READ_PORT16(fd fd, cmd const[0x4004f505], arg ptr[in, int32])
+ioctl$ALLOC_DMA(fd fd, cmd const[0xf503], arg const[0])
